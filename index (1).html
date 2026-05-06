@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Хімія 9 клас — Pro Тренажер</title>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4fc3f7;
+            --secondary: #0288d1;
+            --bg-dark: #0b1622;
+            --card-bg: rgba(20, 35, 50, 0.95);
+            --correct: #2e7d32;
+            --incorrect: #c62828;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background: radial-gradient(circle at center, #1a3644, #0b1622);
+            color: #e0f7fa;
+            padding: 10px;
+            min-height: 100vh;
+        }
+
+        
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            max-width: 650px;
+            margin: 20px auto 0;
+        }
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-radius: 12px 12px 0 0;
+            transition: 0.3s;
+            font-weight: 600;
+            flex: 1;
+            font-size: 0.9rem;
+        }
+        .tab-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 0 auto 40px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 0 0 16px 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+            min-height: 400px;
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+
+        h2 { color: var(--primary); margin-bottom: 20px; text-align: center; }
+        input {
+            width: 100%; padding: 15px; margin-bottom: 15px;
+            background: #000; border: 1px solid var(--primary);
+            border-radius: 8px; color: #fff; font-size: 1rem;
+        }
+        button.action-btn {
+            width: 100%; padding: 15px; background: var(--secondary);
+            color: white; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold; margin-bottom: 10px;
+        }
+
+
+        .quiz-option {
+            width: 100%; padding: 15px; background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1); color: #fff;
+            border-radius: 8px; cursor: pointer; margin-bottom: 10px;
+            text-align: left; transition: 0.2s;
+        }
+        .quiz-option:hover { background: rgba(255,255,255,0.1); }
+        .correct-flash { background: var(--correct) !important; border-color: #69f0ae !important; }
+        .incorrect-flash { background: var(--incorrect) !important; border-color: #ff5252 !important; }
+        .disabled-btns { pointer-events: none; }
+
+        .res-box {
+            padding: 15px; background: rgba(0,0,0,0.4);
+            border-left: 4px solid var(--primary); margin-top: 20px;
+            border-radius: 4px; line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="openTab('test-tab', this)">📝 Тести</button>
+    <button class="tab-btn" onclick="openTab('reactor-tab', this)">⚗️ Реактор</button>
+    <button class="tab-btn" onclick="openTab('info-tab', this)">📚 Довідник</button>
+</div>
+
+<div class="container">
+
+    <div id="test-tab" class="tab-content active">
+        <div id="quiz-ui">
+            <div id="progress" style="font-size: 0.8rem; color: var(--primary); margin-bottom: 10px;"></div>
+            <h2 id="question-text"></h2>
+            <div id="options-container"></div>
+        </div>
+        <div id="final-result" style="display:none; text-align:center;"></div>
+    </div>
+
+
+    <div id="reactor-tab" class="tab-content">
+        <h2>Хімічний Реактор</h2>
+        <p style="margin-bottom: 15px; font-size: 0.9rem; opacity: 0.8;">Змішуй речовини (напр. <b>BaCl2 + H2SO4</b> або <b>Zn + HCl</b>):</p>
+        <input id="react-input" placeholder="Введіть реагенти..." onkeypress="if(event.key==='Enter') solve()">
+        <button class="action-btn" onclick="solve()">Запустити реакцію</button>
+        <div id="react-res" class="res-box" style="display:none"></div>
+    </div>
+
+
+    <div id="info-tab" class="tab-content">
+        <h2>Пошук формул</h2>
+        <input id="formula-input" placeholder="Назва (напр. глюкоза, оцет, мармур)..." onkeypress="if(event.key==='Enter') find()">
+        <button class="action-btn" onclick="find()">Знайти</button>
+        <div id="formula-res" class="res-box" style="display:none"></div>
+    </div>
+</div>
+
+<script>
+
+    function openTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+
+    const questions = [
+        {q: "Формула води?", a: ["H2O", "H2O2", "HO2", "H3O"], c: 0},
+        {q: "Газ, що підтримує горіння?", a: ["Азот", "Водень", "Кисень", "Вуглекислий газ"], c: 2},
+        {q: "Найлегший елемент таблиці Менделєєва?", a: ["Гелій", "Літій", "Оксиген", "Гідроген"], c: 3},
+        {q: "Формула сульфатної кислоти?", a: ["H2S", "H2SO4", "H2SO3", "HCl"], c: 1},
+        {q: "Забарвлення фенолфталеїну в лугах?", a: ["Синє", "Червоне", "Малинове", "Безбарвне"], c: 2},
+        {q: "Який метал рідкий за звичайних умов?", a: ["Залізо", "Срібло", "Ртуть", "Мідь"], c: 2},
+        {q: "Формула кухонної солі?", a: ["NaCl", "KCl", "NaOH", "CaCl2"], c: 0},
+        {q: "Що утворюється при горінні вуглецю?", a: ["CO2", "H2O", "CH4", "O2"], c: 0},
+        {q: "Валентність Гідрогену завжди:", a: ["I", "II", "III", "IV"], c: 0},
+        {q: "Формула метану?", a: ["C2H2", "C2H6", "CH4", "C3H8"], c: 2},
+        {q: "Органічна сполука, що міститься у винограді?", a: ["Крохмаль", "Глюкоза", "Сахароза", "Білок"], c: 1},
+        {q: "Реакція між кислотою та основою — це:", a: ["Розклад", "Заміщення", "Нейтралізація", "Сполучення"], c: 2},
+        {q: "Яка ознака випадання осаду BaSO4?", a: ["Білий осад", "Бурий газ", "Синє полум'я", "Запах"], c: 0},
+        {q: "Формула етанолу?", a: ["CH3OH", "C2H5OH", "CH3COOH", "C3H7OH"], c: 1},
+        {q: "Головний компонент крейди та мармуру?", a: ["CaO", "Ca(OH)2", "CaCO3", "CaCl2"], c: 2}
+    ];
+
+    let currentQ = 0, score = 0;
+
+    function renderQuiz() {
+        const q = questions[currentQ];
+        document.getElementById('progress').innerText = `Запитання ${currentQ + 1} з ${questions.length}`;
+        document.getElementById('question-text').innerText = q.q;
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.a.forEach((opt, idx) => {
+            const b = document.createElement('button');
+            b.className = 'quiz-option';
+            b.innerText = opt;
+            b.onclick = () => check(idx, b);
+            container.appendChild(b);
+        });
+    }
+
+    function check(idx, btn) {
+        const q = questions[currentQ];
+        const opts = document.getElementById('options-container');
+        opts.classList.add('disabled-btns');
+
+        if(idx === q.c) {
+            btn.classList.add('correct-flash');
+            score++;
+        } else {
+            btn.classList.add('incorrect-flash');
+            opts.children[q.c].classList.add('correct-flash');
+        }
+
+        setTimeout(() => {
+            currentQ++;
+            if(currentQ < questions.length) {
+                opts.classList.remove('disabled-btns');
+                renderQuiz();
+            } else {
+                showResult();
+            }
+        }, 1200);
+    }
+
+    function showResult() {
+        document.getElementById('quiz-ui').style.display = 'none';
+        const res = document.getElementById('final-result');
+        res.style.display = 'block';
+        res.innerHTML = `<h2>Результат: ${score} з ${questions.length}</h2>
+                         <button class="action-btn" onclick="location.reload()">Пройти знову</button>`;
+    }
+
+
+    const db_react = {
+        "hcl+naoh": "NaCl + H₂O",
+        "zn+hcl": "ZnCl₂ + H₂↑",
+        "bacl2+h2so4": "BaSO₄↓ + 2HCl",
+        "ch4+o2": "CO₂ + 2H₂O",
+        "fe+cuso4": "FeSO₄ + Cu↓"
+    };
+
+    function solve() {
+        const inp = document.getElementById('react-input').value.toLowerCase().replace(/\s+/g, '');
+        const key = inp.includes('+') ? inp.split('+').sort().join('+') : inp;
+        const res = document.getElementById('react-res');
+        res.innerHTML = db_react[key] ? `Результат: <b>${db_react[key]}</b>` : "Реакція не знайдена в базі.";
+        res.style.display = 'block';
+    }
+
+    const db_form = {"глюкоза": "C₆H₁₂O₆", "оцет": "CH₃COOH", "аміак": "NH₃", "сода": "NaHCO₃", "мармур": "CaCO₃"};
+
+    function find() {
+        const inp = document.getElementById('formula-input').value.toLowerCase().trim();
+        const res = document.getElementById('formula-res');
+        res.innerHTML = db_form[inp] ? `Формула: <b>${db_form[inp]}</b>` : "Речовина не знайдена.";
+        res.style.display = 'block';
+    }
+
+    renderQuiz();
+</script>
+
+</body>
+</html>
